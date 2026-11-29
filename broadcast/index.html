@@ -340,6 +340,48 @@ body.hud-compact #game-strip{display:none!important}
  #players .player-row{min-height:22px}
 }
 
+
+/* ARQON HUD layout correction: compact radar and centered team panels */
+#hud{padding:24px 4vw}
+#hud-inner{width:min(1500px,100%);max-width:1500px}
+#radar{width:clamp(132px,11vw,168px);padding:6px;top:30px;left:18px}
+.radar-cap{padding-bottom:4px;font-size:7px;letter-spacing:.9px}
+.radar-cap b{font-size:7px}
+.radar-legend{gap:8px;padding-top:4px;font-size:6px}
+.radar-legend i{width:6px;height:6px}
+.radar-dot{width:12px;height:12px;font-size:6px}
+.players{width:calc(100% - 7vw);max-width:1360px;margin:8px auto 0;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.player-team{width:auto;min-width:0;padding:6px 9px 7px}
+.player-team-head{padding-bottom:4px;font-size:8px}
+.player-team-head small{font-size:8px}
+.player-head{padding:3px 2px 1px;gap:4px;font-size:7px}
+.player-row{min-height:26px;padding:2px 2px;gap:4px}
+.player-row .nick{font-size:11px}
+.player-row .num{font-size:10px}
+.player-row .hp{font-size:13px}
+#players .silhouette{width:19px;height:22px;flex-basis:19px}
+#players .silhouette svg{width:17px;height:20px}
+#players .weapon-icon{width:42px;height:17px;flex-basis:42px}
+#players .weapon-ammo{font-size:8px}
+#players .armor-icon{width:13px;height:13px}
+#players .grenade-icon{width:12px;height:9px}
+@media(max-width:900px){
+ #hud{padding:16px 3vw}
+ #radar{width:clamp(120px,15vw,150px);left:12px}
+ .players{width:calc(100% - 4vw);gap:10px}
+ .player-team{padding:6px}
+ .player-row{min-height:24px}
+}
+@media(max-width:600px){
+ #hud{padding:10px}
+ #radar{width:clamp(105px,24vw,128px);left:7px;top:24px;padding:5px}
+ .players{width:100%;gap:5px;margin-top:6px}
+ .player-team{padding:5px}
+ .player-team-head{font-size:6px;letter-spacing:.5px}
+ .player-team-head small{font-size:6px}
+ .player-row{min-height:21px}
+}
+
 </style>
 </head>
 <body>
@@ -381,8 +423,12 @@ body.hud-compact #game-strip{display:none!important}
   dots.replaceChildren();
   const sideCounts={T:0,CT:0};
   (state&&state.players||[]).forEach(p=>{
-   if(!p.position||!p.team)return;const x=(p.position.x-cfg.x)/cfg.s,y=(cfg.y-p.position.y)/cfg.s;
-   const px=x/1024*100,py=y/1024*100;if(px<0||px>100||py<0||py>100)return;
+   if(!p.position||!p.team)return;
+   const worldX=Number(p.position.x),worldY=Number(p.position.y);
+   if(!Number.isFinite(worldX)||!Number.isFinite(worldY))return;
+   const px=((worldX-cfg.x)/cfg.s)/1024*100;
+   const py=((cfg.y-worldY)/cfg.s)/1024*100;
+   if(px<0||px>100||py<0||py>100)return;
    const side=p.team.toUpperCase();sideCounts[side]=(sideCounts[side]||0)+1;
    const dot=document.createElement('span');dot.className='radar-dot '+side.toLowerCase()+(p.alive?'':' dead');dot.style.left=px+'%';dot.style.top=py+'%';dot.textContent=String(sideCounts[side]);dot.title=(p.name||side)+(p.alive?'':' · eliminated');dot.setAttribute('aria-label',dot.title);dots.append(dot);
   });
@@ -446,9 +492,16 @@ body.hud-compact #game-strip{display:none!important}
  function makePlayerCell(name){const cell=document.createElement('span');cell.className='player-cell';const avatar=document.createElement('span');avatar.className='silhouette';avatar.innerHTML='<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2.2a5.1 5.1 0 0 0-5.1 5.1 5.1 5.1 0 0 0 5.1 5.1 5.1 5.1 0 0 0 5.1-5.1A5.1 5.1 0 0 0 12 2.2ZM4.2 25.8v-3.1c0-4.2 3.5-7.6 7.8-7.6s7.8 3.4 7.8 7.6v3.1H4.2Z"/></svg>';const nick=document.createElement('span');nick.className='nick';nick.textContent=String(name||'PLAYER');cell.append(avatar,nick);return cell;}
  function renderPlayers(m){
   const host=$('players');host.replaceChildren();
-  const ctTeam1=params.get('ct')!=='2';
-  const teamDefs=[{name:m.team1,side:ctTeam1?'CT':'T',lineup:Array.isArray(m.lineup1)?m.lineup1:[]},{name:m.team2,side:ctTeam1?'T':'CT',lineup:Array.isArray(m.lineup2)?m.lineup2:[]}];
   const livePlayers=gsiState&&Array.isArray(gsiState.players)?gsiState.players:[];
+  const normName=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9а-яё]/gi,'');
+  const sideMatches=lineup=>{
+   const names=(Array.isArray(lineup)?lineup:[]).map(normName).filter(Boolean);
+   return ['CT','T'].map(side=>({side,count:livePlayers.filter(p=>p.team===side&&names.some(n=>n===normName(p.name)||n.includes(normName(p.name))||normName(p.name).includes(n))).length})).sort((a,b)=>b.count-a.count)[0];
+  };
+  const m1=sideMatches(m.lineup1),m2=sideMatches(m.lineup2);
+  const fallbackTeam1=params.get('ct')==='2'?'T':'CT';
+  const team1Side=m1&&m1.count>0?m1.side:(m2&&m2.count>0?(m2.side==='CT'?'T':'CT'):fallbackTeam1);
+  const teamDefs=[{name:m.team1,side:team1Side,lineup:Array.isArray(m.lineup1)?m.lineup1:[]},{name:m.team2,side:team1Side==='CT'?'T':'CT',lineup:Array.isArray(m.lineup2)?m.lineup2:[]}];
   teamDefs.forEach(team=>{
    const box=document.createElement('section');box.className='player-team';
    const head=document.createElement('div');head.className='player-team-head';
