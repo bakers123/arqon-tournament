@@ -186,7 +186,9 @@ body.hud-full #game-strip{display:flex}
  font:700 11px Rajdhani;color:#fff
 }
 #players .player-row:last-child{border-bottom:0}
-#players .player-row .nick{font:800 12px Rajdhani;letter-spacing:.35px}
+#players .player-row .nick{font:800 13px Rajdhani;letter-spacing:.25px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#players .player-cell{min-width:0;max-width:100%;overflow:hidden}
+#players .player-row,#players .player-head{grid-template-columns:minmax(90px,1.35fr) 30px 30px minmax(55px,.8fr) 42px}
 #players .player-row .num{font:800 11px Rajdhani;color:#e6e8f0}
 #players .player-row .hp{font-size:15px;color:#fff!important}
 #players .player-row .hp.low{color:#ff7777!important}
@@ -525,11 +527,12 @@ body.hud-compact #game-strip{display:none!important}
   const host=$('players');host.replaceChildren();
   const livePlayers=gsiState&&Array.isArray(gsiState.players)?gsiState.players:[];
   const normName=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9а-яё]/gi,'');
-  const lineupNames=lineup=>(Array.isArray(lineup)?lineup:[]).map(item=>{
-   if(typeof item==='string')return item;
-   if(item&&typeof item==='object')return item.player_name||item.name||item.nickname||item.nick||item.steam_name||'';
+  const lineupDisplayNames=lineup=>(Array.isArray(lineup)?lineup:[]).map(item=>{
+   if(typeof item==='string')return item.trim();
+   if(item&&typeof item==='object')return String(item.player_name||item.name||item.nickname||item.nick||item.steam_name||'').trim();
    return '';
-  }).map(normName).filter(Boolean);
+  }).filter(Boolean);
+  const lineupNames=lineupDisplayNames(lineup).map(normName).filter(Boolean);
   const sideMatches=lineup=>{
    const names=lineupNames(lineup);
    return ['CT','T'].map(side=>({side,count:livePlayers.filter(p=>p.team===side&&normName(p.name)&&names.some(n=>n===normName(p.name)||n.includes(normName(p.name))||normName(p.name).includes(n))).length})).sort((a,b)=>b.count-a.count)[0];
@@ -548,11 +551,19 @@ body.hud-compact #game-strip{display:none!important}
    (livePlayers.length?['PLAYER','HP','ARM','WEAPON','K/D']:['PLAYER','K','D','A','ADR']).forEach(v=>{const s=document.createElement('span');s.textContent=v;columns.append(s)});box.append(columns);
    if(livePlayers.length){
     const players=livePlayers.filter(p=>p.team===team.side).sort((a,b)=>Number(b.health||0)-Number(a.health||0));
+    const displayNames=lineupDisplayNames(team.lineup);
+    const usedNames=new Set();
     if(!players.length){const empty=document.createElement('div');empty.className='empty-player';empty.textContent='Ожидание данных игроков';box.append(empty)}
-    players.slice(0,5).forEach(p=>{
+    players.slice(0,5).forEach((p,index)=>{
      const row=document.createElement('div');row.className='player-row';
+     const rawName=String(p.name||'').trim();
+     const rawNorm=normName(rawName);
+     const matched=displayNames.find(n=>{const nn=normName(n);return nn&&!usedNames.has(n)&&(nn===rawNorm||nn.includes(rawNorm)||rawNorm.includes(nn))});
+     const lineupName=matched||displayNames[index]||'';
+     if(matched)usedNames.add(matched);
+     const visibleName=lineupName&&(!rawName||rawName.length<3||rawName==='Unknown'||rawName==='PLAYER')?lineupName:(lineupName||rawName||'PLAYER');
      const hp=document.createElement('span');hp.className='num hp'+(Number(p.health)<40?' low':'');hp.textContent=p.alive?String(p.health):'0';
-     row.append(makePlayerCell(p.name||'PLAYER'),hp,renderArmorCell(p),renderWeaponCell(p));
+     row.append(makePlayerCell(visibleName),hp,renderArmorCell(p),renderWeaponCell(p));
      const kd=document.createElement('span');kd.className='num';kd.textContent=String(p.kills||0)+'/'+String(p.deaths||0);row.append(kd);
      box.append(row);
     });
