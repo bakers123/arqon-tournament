@@ -525,9 +525,14 @@ body.hud-compact #game-strip{display:none!important}
   const host=$('players');host.replaceChildren();
   const livePlayers=gsiState&&Array.isArray(gsiState.players)?gsiState.players:[];
   const normName=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9а-яё]/gi,'');
+  const lineupNames=lineup=>(Array.isArray(lineup)?lineup:[]).map(item=>{
+   if(typeof item==='string')return item;
+   if(item&&typeof item==='object')return item.player_name||item.name||item.nickname||item.nick||item.steam_name||'';
+   return '';
+  }).map(normName).filter(Boolean);
   const sideMatches=lineup=>{
-   const names=(Array.isArray(lineup)?lineup:[]).map(normName).filter(Boolean);
-   return ['CT','T'].map(side=>({side,count:livePlayers.filter(p=>p.team===side&&names.some(n=>n===normName(p.name)||n.includes(normName(p.name))||normName(p.name).includes(n))).length})).sort((a,b)=>b.count-a.count)[0];
+   const names=lineupNames(lineup);
+   return ['CT','T'].map(side=>({side,count:livePlayers.filter(p=>p.team===side&&normName(p.name)&&names.some(n=>n===normName(p.name)||n.includes(normName(p.name))||normName(p.name).includes(n))).length})).sort((a,b)=>b.count-a.count)[0];
   };
   const m1=sideMatches(m.lineup1),m2=sideMatches(m.lineup2);
   const fallbackTeam1=params.get('ct')==='2'?'T':'CT';
