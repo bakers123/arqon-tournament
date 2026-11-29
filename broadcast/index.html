@@ -382,6 +382,37 @@ body.hud-compact #game-strip{display:none!important}
  .player-row{min-height:21px}
 }
 
+/* Emergency tournament hotfix: target the actual absolutely-positioned panels */
+#radar{width:clamp(112px,9vw,150px)!important;left:20px!important;top:28px!important;padding:5px!important}
+.radar-cap{font-size:7px!important;padding-bottom:4px!important}
+.radar-legend{padding-top:4px!important;gap:7px!important}
+.radar-dot{width:12px!important;height:12px!important;font-size:6px!important}
+#players{top:29vh!important;left:3.2vw!important;right:3.2vw!important;width:auto!important;display:block!important}
+#players .player-team{position:absolute!important;top:0!important;width:clamp(235px,19vw,310px)!important;max-width:calc(50% - 12px)!important;padding:6px 8px!important}
+#players .player-team:first-child{left:0!important;right:auto!important}
+#players .player-team:last-child{right:0!important;left:auto!important}
+#players .player-team-head{font-size:8px!important;padding:3px 5px!important}
+#players .player-head{grid-template-columns:minmax(0,1fr) 25px 25px 42px 34px!important;gap:3px!important;padding:3px 4px!important;font-size:6px!important}
+#players .player-row{grid-template-columns:minmax(0,1fr) 25px 25px 42px 34px!important;gap:3px!important;min-height:25px!important;padding:2px 4px!important}
+#players .player-row .nick{font-size:10px!important}
+#players .player-row .num{font-size:9px!important}
+#players .silhouette{width:17px!important;height:20px!important;flex-basis:17px!important}
+#players .silhouette svg{width:15px!important;height:18px!important}
+#players .weapon-icon{width:35px!important;height:15px!important;flex-basis:35px!important}
+@media(max-width:900px){
+ #players{top:32vh!important;left:2vw!important;right:2vw!important}
+ #players .player-team{width:clamp(190px,24vw,240px)!important}
+}
+@media(max-width:600px){
+ #radar{width:clamp(100px,23vw,125px)!important;left:7px!important}
+ #players{top:38vh!important;left:6px!important;right:6px!important}
+ #players .player-team{width:calc(50% - 4px)!important;max-width:calc(50% - 4px)!important;padding:4px!important}
+ #players .player-head,#players .player-row{grid-template-columns:minmax(0,1fr) 18px 18px 26px 24px!important;gap:1px!important}
+ #players .player-row{min-height:20px!important}
+ #players .player-row .nick{font-size:8px!important}
+ #players .player-row .num{font-size:7px!important}
+}
+
 </style>
 </head>
 <body>
@@ -554,7 +585,7 @@ body.hud-compact #game-strip{display:none!important}
    $('game-phase').textContent=(state.round&&state.round.phase||map.phase||'—').toUpperCase();
    renderPlayers(currentMatch);
   }
-  $('gsi-source').textContent='GSI LIVE';
+  const posCount=(state.players||[]).filter(p=>p.position&&Number.isFinite(Number(p.position.x))&&Number.isFinite(Number(p.position.y))).length;$('gsi-source').textContent='GSI LIVE · '+(state.players||[]).length+' PLAYERS · '+posCount+' POS';
  }
  function setScore(id,value){
   const el=$(id),next=String(Number(value)||0);
