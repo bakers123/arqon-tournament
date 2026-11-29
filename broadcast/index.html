@@ -284,6 +284,62 @@ body.hud-compact #game-strip{display:none!important}
  #players .grenade-count{font-size:5px}
 }
 
+
+/* ARQON HUD refinement: smaller radar, denser player cards, balanced side margins */
+#radar{
+ width:clamp(150px,12.5vw,178px);
+ padding:6px;
+}
+.radar-cap{padding-bottom:5px;font-size:7px;letter-spacing:1px}
+.radar-cap b{font-size:7px}
+.radar-legend{gap:10px;padding-top:5px;font-size:6px}
+.radar-legend i{width:6px;height:6px}
+.radar-dot{width:12px;height:12px;font-size:6px}
+#players{
+ left:4.2vw;
+ right:4.2vw;
+ gap:3vw;
+}
+#players .player-team{
+ width:clamp(220px,15.5vw,285px);
+}
+#players .player-team-head{
+ min-height:22px;
+ padding:4px 8px;
+ font-size:8px;
+}
+#players .player-head{
+ padding:3px 7px 2px;
+ gap:3px;
+ font-size:6px;
+}
+#players .player-row{
+ min-height:31px;
+ padding:2px 7px;
+ gap:3px;
+}
+#players .player-row .nick{font-size:11px}
+#players .player-row .num{font-size:10px}
+#players .player-row .hp{font-size:13px}
+#players .silhouette{width:21px;height:25px;flex-basis:21px}
+#players .silhouette svg{width:19px;height:22px}
+#players .weapon-icon{width:48px;height:19px;flex-basis:48px}
+#players .weapon-ammo{font-size:8px}
+#players .armor-icon{width:14px;height:14px}
+#players .grenade-icon{width:13px;height:9px}
+@media(max-width:900px){
+ #radar{width:clamp(135px,16vw,165px)}
+ #players{left:3vw;right:3vw;gap:2vw}
+ #players .player-team{width:clamp(190px,23vw,225px)}
+ #players .player-row{min-height:28px}
+}
+@media(max-width:600px){
+ #radar{width:clamp(108px,25vw,132px);padding:5px}
+ #players{left:6px;right:6px;gap:5px}
+ #players .player-team{width:calc(50vw - 10px)}
+ #players .player-row{min-height:22px}
+}
+
 </style>
 </head>
 <body>
