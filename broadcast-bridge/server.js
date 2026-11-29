@@ -28,9 +28,13 @@ function safeSnapshot(body) {
     const active = weaponList.find(w => w.state === 'active') || weaponList[0] || null;
     const state = player.state || {};
     const stats = player.match_stats || {};
-    const rawPosition = player.position;
-    const coords = typeof rawPosition === 'string' ? rawPosition.split(',').map(Number) : [];
-    const position = coords.length >= 2 && coords.slice(0, 3).every(Number.isFinite)
+    const rawPosition = player.position || state.position || null;
+    const coords = typeof rawPosition === 'string'
+      ? rawPosition.split(',').map(Number)
+      : rawPosition && typeof rawPosition === 'object'
+        ? [Number(rawPosition.x), Number(rawPosition.y), Number(rawPosition.z || 0)]
+        : [];
+    const position = coords.length >= 2 && Number.isFinite(coords[0]) && Number.isFinite(coords[1])
       ? { x: coords[0], y: coords[1], z: Number.isFinite(coords[2]) ? coords[2] : 0 }
       : null;
     return {
